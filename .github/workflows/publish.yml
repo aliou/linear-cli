@@ -91,8 +91,8 @@ jobs:
         id: check-publish
         if: steps.changesets.outputs['has-changesets'] == 'false'
         run: |
-          PACKAGE_NAME=$(node -p "require('./package.json').name")
-          LOCAL_VERSION=$(node -p "require('./package.json').version")
+          PACKAGE_NAME=$(node -p "require('./packages/linear-cli/package.json').name")
+          LOCAL_VERSION=$(node -p "require('./packages/linear-cli/package.json').version")
           REGISTRY_VERSION=$(npm view "$PACKAGE_NAME" version 2>/dev/null || echo "0.0.0")
           if [ "$LOCAL_VERSION" != "$REGISTRY_VERSION" ]; then
             echo "needs_release=true" >> "$GITHUB_OUTPUT"
@@ -108,13 +108,13 @@ jobs:
       - name: Copy binaries into platform packages
         if: steps.check-publish.outputs.needs_release == 'true'
         run: |
-          cp dist/linear-linux-x64 packages/linear-cli-linux-x64/bin/linear
-          cp dist/linear-linux-arm64 packages/linear-cli-linux-arm64/bin/linear
-          cp dist/linear-darwin-arm64 packages/linear-cli-darwin-arm64/bin/linear
+          cp packages/linear-cli/dist/linear-linux-x64 packages/linear-cli-linux-x64/bin/linear
+          cp packages/linear-cli/dist/linear-linux-arm64 packages/linear-cli-linux-arm64/bin/linear
+          cp packages/linear-cli/dist/linear-darwin-arm64 packages/linear-cli-darwin-arm64/bin/linear
 
       - name: Stage packages
         if: steps.check-publish.outputs.needs_release == 'true'
-        run: npm stage publish --workspaces --include-workspace-root
+        run: npm stage publish --workspaces
         env:
           NPM_CONFIG_PROVENANCE: true
 
@@ -130,9 +130,9 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
           # Compute hashes
-          DARWIN_ARM_HASH=$(nix hash file --sri dist/linear-darwin-arm64)
-          LINUX_ARM_HASH=$(nix hash file --sri dist/linear-linux-arm64)
-          LINUX_X64_HASH=$(nix hash file --sri dist/linear-linux-x64)
+          DARWIN_ARM_HASH=$(nix hash file --sri packages/linear-cli/dist/linear-darwin-arm64)
+          LINUX_ARM_HASH=$(nix hash file --sri packages/linear-cli/dist/linear-linux-arm64)
+          LINUX_X64_HASH=$(nix hash file --sri packages/linear-cli/dist/linear-linux-x64)
           echo "Darwin ARM64 hash: $DARWIN_ARM_HASH"
           echo "Linux ARM64 hash: $LINUX_ARM_HASH"
           echo "Linux x64 hash: $LINUX_X64_HASH"
@@ -160,14 +160,14 @@ jobs:
               $0 == "## " v { found=1; next }
               found && /^## / { exit }
               found { print }
-            ' CHANGELOG.md > /tmp/release-notes.md
+            ' packages/linear-cli/CHANGELOG.md > /tmp/release-notes.md
             gh release create "$TAG" \
               --title "$TAG" \
               --notes-file /tmp/release-notes.md \
-              dist/linear-darwin-arm64 \
-              dist/linear-linux-arm64 \
-              dist/linear-linux-x64 \
-              SKILL.md
+              packages/linear-cli/dist/linear-darwin-arm64 \
+              packages/linear-cli/dist/linear-linux-arm64 \
+              packages/linear-cli/dist/linear-linux-x64 \
+              packages/linear-cli/SKILL.md
           fi
 
       - name: Update Homebrew tap
@@ -176,7 +176,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
           VERSION: ${{ steps.check-publish.outputs.version }}
         run: |
-          DARWIN_SHA256=$(sha256sum dist/linear-darwin-arm64 | awk '{print $1}')
+          DARWIN_SHA256=$(sha256sum packages/linear-cli/dist/linear-darwin-arm64 | awk '{print $1}')
           gh api repos/aliou/homebrew-toolbox/dispatches \
             -f event_type=update-formula \
             -f 'client_payload[formula]=linear-cli' \

@@ -39,7 +39,12 @@
 
         src = ./.;
 
-        nativeBuildInputs = [ pkgs.nodejs pkgs.pnpmConfigHook pkgs.makeWrapper ];
+        nativeBuildInputs = [
+          pkgs.nodejs
+          pkgs.pnpm
+          pkgs.pnpmConfigHook
+          pkgs.makeWrapper
+        ];
 
         pnpmDeps = pkgs.fetchPnpmDeps {
           inherit (pkgs) stdenv;
@@ -47,18 +52,18 @@
           version = version;
           src = ./.;
           fetcherVersion = 3;
-          hash = "sha256-TlVNysf3BZtTEmPgj2nDYkXyR8ftq5N29BQsSiqpCxA=";
+          hash = "sha256-VI28eyBNYqIUmpuctAoGZ5vkcNCwPNC98Y3zQXx4BMQ=";
         };
 
         buildPhase = ''
-          pnpm exec tsdown --no-exe
+          pnpm --filter linear-cli exec tsdown --no-exe
         '';
 
         installPhase = ''
           mkdir -p $out/lib/linear-cli
-          cp -r dist $out/lib/linear-cli/
-          cp -r schemas $out/lib/linear-cli/
-          cp SKILL.md $out/lib/linear-cli/
+          cp -r packages/linear-cli/dist $out/lib/linear-cli/
+          cp -r packages/linear-cli/schemas $out/lib/linear-cli/
+          cp packages/linear-cli/SKILL.md $out/lib/linear-cli/
 
 
           mkdir -p $out/bin

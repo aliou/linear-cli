@@ -16,19 +16,23 @@ type PackageJson = {
   version: string;
 };
 
+const packageDir = "packages/linear-cli";
+
 await run("pnpm changeset version");
 
-const pkg = JSON.parse(await readFile("package.json", "utf8")) as PackageJson;
+const pkg = JSON.parse(
+  await readFile(`${packageDir}/package.json`, "utf8"),
+) as PackageJson;
 const version = pkg.version;
 console.log(`Version: ${version}`);
 
 const schemaUrl = `https://raw.githubusercontent.com/aliou/linear-cli/v${version}/schemas/config.schema.json`;
 const schema = JSON.parse(
-  await readFile("schemas/config.schema.json", "utf8"),
+  await readFile(`${packageDir}/schemas/config.schema.json`, "utf8"),
 ) as Record<string, unknown>;
 schema.$id = schemaUrl;
 await writeFile(
-  "schemas/config.schema.json",
+  `${packageDir}/schemas/config.schema.json`,
   `${JSON.stringify(schema, null, 2)}\n`,
 );
 console.log("Updated schemas/config.schema.json");
@@ -38,13 +42,13 @@ await run("pnpm run build");
 
 console.log("Computing hashes...");
 const { stdout: darwinArmHash } = await run(
-  "nix hash file --sri dist/linear-darwin-arm64",
+  `nix hash file --sri ${packageDir}/dist/linear-darwin-arm64`,
 );
 const { stdout: linuxArmHash } = await run(
-  "nix hash file --sri dist/linear-linux-arm64",
+  `nix hash file --sri ${packageDir}/dist/linear-linux-arm64`,
 );
 const { stdout: linuxX64Hash } = await run(
-  "nix hash file --sri dist/linear-linux-x64",
+  `nix hash file --sri ${packageDir}/dist/linear-linux-x64`,
 );
 
 console.log(`Darwin ARM64 hash: ${darwinArmHash.trim()}`);
