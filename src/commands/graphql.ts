@@ -1,4 +1,5 @@
 import { graphqlRequest } from "../api.ts";
+import { readStdinText } from "../cli/stdin.ts";
 import { CliError } from "../errors.ts";
 import { requireToken } from "./shared.ts";
 
@@ -63,6 +64,6 @@ async function readQuery(queryFromArgs?: string): Promise<string | undefined> {
     return undefined;
   }
 
-  const input = (await Bun.stdin.text()).trim();
+  const input = (await readStdinText()).trim();
   return input || undefined;
 }
