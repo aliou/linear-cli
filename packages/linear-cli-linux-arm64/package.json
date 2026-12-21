@@ -1,6 +1,6 @@
 {
   "name": "linear-cli-linux-arm64",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "linear-cli binary for linux-arm64",
   "os": [
     "linux"

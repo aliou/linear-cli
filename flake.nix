@@ -8,7 +8,7 @@
 
   outputs = { self, nixpkgs, flake-utils }:
     let
-      version = "0.6.0";
+      version = "0.6.1";
 
       # Binary hashes for releases - update these after each release
       # Run: nix-prefetch-url --type sha256 <url>
@@ -16,15 +16,15 @@
       binaries = {
         "aarch64-darwin" = {
           url = "https://github.com/aliou/linear-cli/releases/download/v${version}/linear-darwin-arm64";
-          hash = "sha256-bGOpMotfkzOxCjbLG6bfexfHquC4krYCpzmdJJnYPjQ="; # darwin
+          hash = "sha256-cXFiroqP7gyZV/dj8OWJADZlZwDN9ARHZNI/tzBcvPw="; # darwin
         };
         "aarch64-linux" = {
           url = "https://github.com/aliou/linear-cli/releases/download/v${version}/linear-linux-arm64";
-          hash = "sha256-co5y/iPNQxBnQtrHAvN7qAwHt34NHb7kGpLF/DSbz50="; # linux-arm64
+          hash = "sha256-JAZcq9HmOK6aU/1w8SYXaik4I9a9Yvxv24Hn+0AJ+ww="; # linux-arm64
         };
         "x86_64-linux" = {
           url = "https://github.com/aliou/linear-cli/releases/download/v${version}/linear-linux-x64";
-          hash = "sha256-p3TKL+Di2ka2TDI/BpHVleOWmUmhjlL0j6KJW9j49P8="; # linux-x64
+          hash = "sha256-eiiGsjsi/zrmZXGrxKhw4YtHaeskowvXjMqpZC+CnuQ="; # linux-x64
         };
       };
 
