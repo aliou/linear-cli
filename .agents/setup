@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ ! -f .envrc ]; then
+  printf 'use flake\n' > .envrc
+fi
+direnv allow
+
+mkdir -p .git/info
+if ! grep -qx '.direnv' .git/info/exclude 2>/dev/null; then
+  echo '.direnv' >> .git/info/exclude
+fi
+
+direnv exec . bun install
