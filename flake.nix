@@ -100,6 +100,7 @@
           };
 
           dontUnpack = true;
+          dontStrip = true;
 
           installPhase = ''
             mkdir -p $out/bin
