@@ -20,15 +20,15 @@
       binaries = {
         "aarch64-darwin" = {
           url = "https://github.com/aliou/linear-cli/releases/download/v${version}/linear-darwin-arm64";
-          hash = "sha256-ftBKMrQINlhxdwd3K36yNuYOvm+qzkIbXMNDqtWkqBw="; # darwin
+          hash = "sha256-bGOpMotfkzOxCjbLG6bfexfHquC4krYCpzmdJJnYPjQ="; # darwin
         };
         "aarch64-linux" = {
           url = "https://github.com/aliou/linear-cli/releases/download/v${version}/linear-linux-arm64";
-          hash = "sha256-dh7uCuj+7X0mVh1L7RSdx3SU84+6FhXI8e9vOlSvxpo="; # linux-arm64
+          hash = "sha256-co5y/iPNQxBnQtrHAvN7qAwHt34NHb7kGpLF/DSbz50="; # linux-arm64
         };
         "x86_64-linux" = {
           url = "https://github.com/aliou/linear-cli/releases/download/v${version}/linear-linux-x64";
-          hash = "sha256-pV09d5ZzbyVkZGrwFGFXyNK/TsrnY3XBwEzRzvLq0zI="; # linux-x64
+          hash = "sha256-p3TKL+Di2ka2TDI/BpHVleOWmUmhjlL0j6KJW9j49P8="; # linux-x64
         };
       };
 
