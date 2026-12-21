@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 import { run } from "./cli/app";
 import { printCliError } from "./errors";
 

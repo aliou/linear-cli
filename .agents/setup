@@ -12,4 +12,4 @@ if ! grep -qx '.direnv' .git/info/exclude 2>/dev/null; then
   echo '.direnv' >> .git/info/exclude
 fi
 
-direnv exec . bun install
+direnv exec . pnpm install

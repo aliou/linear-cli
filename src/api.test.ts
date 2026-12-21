@@ -2,7 +2,7 @@
  * Tests for graphql() and API helpers.
  */
 
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { fetchOrganization, graphql } from "./api.ts";
 
 function makeJsonResponse(body: unknown, status = 200): Response {
@@ -17,12 +17,12 @@ const SUCCESS_BODY = {
 };
 
 afterEach(() => {
-  mock.restore();
+  vi.restoreAllMocks();
 });
 
 describe("fetchOrganization", () => {
   test("returns organization metadata", async () => {
-    const fetchMock = mock(async () =>
+    const fetchMock = vi.fn(async () =>
       makeJsonResponse({
         data: {
           organization: { id: "org-1", name: "Acme Inc", urlKey: "acme" },
@@ -45,7 +45,7 @@ describe("fetchOrganization", () => {
 
 describe("graphql() with plain string token", () => {
   test("works with a plain string auth header", async () => {
-    const fetchMock = mock(async () => makeJsonResponse(SUCCESS_BODY));
+    const fetchMock = vi.fn(async () => makeJsonResponse(SUCCESS_BODY));
     const originalFetch = globalThis.fetch;
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
@@ -61,7 +61,7 @@ describe("graphql() with plain string token", () => {
   });
 
   test("returns invalid API token on 401", async () => {
-    const fetchMock = mock(
+    const fetchMock = vi.fn(
       async () => new Response("Unauthorized", { status: 401 }),
     );
     const originalFetch = globalThis.fetch;
@@ -79,7 +79,7 @@ describe("graphql() with plain string token", () => {
 
 describe("graphql() error handling", () => {
   test("truncates large non-JSON HTTP error bodies", async () => {
-    const fetchMock = mock(
+    const fetchMock = vi.fn(
       async () =>
         new Response("x".repeat(400), {
           status: 503,
@@ -104,7 +104,7 @@ describe("graphql() error handling", () => {
   });
 
   test("surfaces generic entity-not-found hints using the provided id variable", async () => {
-    const fetchMock = mock(async () =>
+    const fetchMock = vi.fn(async () =>
       makeJsonResponse({
         errors: [{ message: "Entity not found: Project" }],
       }),

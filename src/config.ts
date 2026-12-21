@@ -3,7 +3,7 @@
  * Handles loading, saving, and validating config from ~/.config/linear-cli/config.json
  */
 
-import { chmod, mkdir, stat } from "node:fs/promises";
+import { chmod, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { CONFIG_FILE, VERSION } from "./constants.ts";
@@ -235,14 +235,16 @@ export async function loadConfig(): Promise<Config> {
   const configPath = getConfigPath();
 
   try {
-    const file = Bun.file(configPath);
-    const exists = await file.exists();
-
-    if (!exists) {
-      return { ...DEFAULT_CONFIG };
+    let content: string;
+    try {
+      content = await readFile(configPath, "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return { ...DEFAULT_CONFIG };
+      }
+      throw error;
     }
 
-    const content = await file.text();
     const data = JSON.parse(content);
     return validateConfig(data);
   } catch (error) {
@@ -301,7 +303,7 @@ export async function saveConfig(config: Config): Promise<void> {
 
   // Write config file
   const content = `${JSON.stringify(fileShape, null, 2)}\n`;
-  await Bun.write(configPath, content);
+  await writeFile(configPath, content);
 
   // Set file permissions (owner read/write only)
   await chmod(configPath, 0o600);
@@ -479,13 +481,9 @@ export async function loadLocalConfig(
     for (const relPath of searchPaths) {
       const filePath = join(dir, relPath);
       try {
-        const file = Bun.file(filePath);
-        const exists = await file.exists();
-        if (exists) {
-          const content = await file.text();
-          const data = JSON.parse(content);
-          return validateLocalConfig(data);
-        }
+        const content = await readFile(filePath, "utf8");
+        const data = JSON.parse(content);
+        return validateLocalConfig(data);
       } catch {
         // Skip files that can't be read or parsed
       }
@@ -522,11 +520,7 @@ export async function loadLocalConfigFromPath(
   filePath: string,
 ): Promise<LocalConfig | undefined> {
   try {
-    const file = Bun.file(filePath);
-    if (!(await file.exists())) {
-      return undefined;
-    }
-    const content = await file.text();
+    const content = await readFile(filePath, "utf8");
     const data = JSON.parse(content);
     return validateLocalConfig(data);
   } catch {
@@ -539,7 +533,7 @@ export async function saveLocalConfigToPath(
   local: LocalConfig,
 ): Promise<void> {
   const content = `${JSON.stringify(local, null, 2)}\n`;
-  await Bun.write(filePath, content);
+  await writeFile(filePath, content);
 }
 
 export async function loadMergedConfig(context?: {

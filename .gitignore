@@ -34,3 +34,4 @@ result
 # generated
 .pre-commit-config.yaml
 .osgrep
+packages/*/bin/

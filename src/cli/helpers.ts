@@ -3,6 +3,7 @@ import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import { type Command, InvalidArgumentError } from "commander";
 import { CliError } from "../errors";
+import { readStdinText } from "./stdin";
 
 export function parsePositiveInt(name: string): (value: string) => number {
   return (value: string): number => {
@@ -137,7 +138,7 @@ export async function resolveTextInput(
       if (stdin) {
         stdin.consumed = true;
       }
-      return await Bun.stdin.text();
+      return await readStdinText();
     }
 
     try {

@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 /**
  * Custom version script that:
  * 1. Runs changeset version (bumps version, updates changelog)
@@ -7,66 +6,69 @@
  * 4. Computes hashes
  * 5. Updates flake.nix
  */
-import { $ } from "bun";
+import { exec } from "node:child_process";
+import { readFile, writeFile } from "node:fs/promises";
+import { promisify } from "node:util";
+
+const run = promisify(exec);
 
 type PackageJson = {
   version: string;
 };
 
-await $`bunx changeset version`;
+await run("pnpm changeset version");
 
-const pkg = (await Bun.file("package.json").json()) as PackageJson;
+const pkg = JSON.parse(await readFile("package.json", "utf8")) as PackageJson;
 const version = pkg.version;
 console.log(`Version: ${version}`);
 
 const schemaUrl = `https://raw.githubusercontent.com/aliou/linear-cli/v${version}/schemas/config.schema.json`;
-const schema = (await Bun.file("schemas/config.schema.json").json()) as Record<
-  string,
-  unknown
->;
+const schema = JSON.parse(
+  await readFile("schemas/config.schema.json", "utf8"),
+) as Record<string, unknown>;
 schema.$id = schemaUrl;
-await Bun.write(
+await writeFile(
   "schemas/config.schema.json",
   `${JSON.stringify(schema, null, 2)}\n`,
 );
 console.log("Updated schemas/config.schema.json");
 
 console.log("Building binaries...");
-await $`bun run build`;
+await run("pnpm run build");
 
 console.log("Computing hashes...");
-const darwinArmHash = (
-  await $`nix hash file --sri dist/linear-darwin-arm64`.text()
-).trim();
-const linuxArmHash = (
-  await $`nix hash file --sri dist/linear-linux-arm64`.text()
-).trim();
-const linuxX64Hash = (
-  await $`nix hash file --sri dist/linear-linux-x64`.text()
-).trim();
+const { stdout: darwinArmHash } = await run(
+  "nix hash file --sri dist/linear-darwin-arm64",
+);
+const { stdout: linuxArmHash } = await run(
+  "nix hash file --sri dist/linear-linux-arm64",
+);
+const { stdout: linuxX64Hash } = await run(
+  "nix hash file --sri dist/linear-linux-x64",
+);
 
-console.log(`Darwin ARM64 hash: ${darwinArmHash}`);
-console.log(`Linux ARM64 hash: ${linuxArmHash}`);
-console.log(`Linux x64 hash: ${linuxX64Hash}`);
+console.log(`Darwin ARM64 hash: ${darwinArmHash.trim()}`);
+console.log(`Linux ARM64 hash: ${linuxArmHash.trim()}`);
+console.log(`Linux x64 hash: ${linuxX64Hash.trim()}`);
 
-let flake = await Bun.file("flake.nix").text();
+let flake = await readFile("flake.nix", "utf8");
 flake = flake.replace(/version = "[^"]*";/, `version = "${version}";`);
 flake = flake.replace(
   /("aarch64-darwin"[\s\S]*?hash = )"sha256-[^"]*"/,
-  `$1"${darwinArmHash}"`,
+  `$1"${darwinArmHash.trim()}"`,
 );
 flake = flake.replace(
   /("aarch64-linux"[\s\S]*?hash = )"sha256-[^"]*"/,
-  `$1"${linuxArmHash}"`,
+  `$1"${linuxArmHash.trim()}"`,
 );
 flake = flake.replace(
   /("x86_64-linux"[\s\S]*?hash = )"sha256-[^"]*"/,
-  `$1"${linuxX64Hash}"`,
+  `$1"${linuxX64Hash.trim()}"`,
 );
 
-await Bun.write("flake.nix", flake);
+await writeFile("flake.nix", flake);
 console.log("Updated flake.nix");
 
-await $`rm -rf dist`;
+await run("rm -rf dist");
 
 console.log(`Ready to release v${version}`);

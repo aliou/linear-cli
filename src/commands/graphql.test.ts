@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { saveConfig } from "../config.ts";
 import { CliError } from "../errors.ts";
 import { parseVariables, runGraphql } from "./graphql.ts";
@@ -19,7 +19,7 @@ afterEach(async () => {
   else process.env.XDG_CONFIG_HOME = originalXdgConfigHome;
 
   await rm(tempDir, { recursive: true, force: true });
-  mock.restore();
+  vi.restoreAllMocks();
 });
 
 describe("parseVariables", () => {
@@ -57,7 +57,7 @@ describe("runGraphql", () => {
     let requestBody:
       | { query?: string; variables?: Record<string, unknown> }
       | undefined;
-    const fetchMock = mock(async (_url: string, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
       requestBody = JSON.parse(String(init?.body));
       return new Response(
         JSON.stringify({ data: { issue: { id: "issue-1", title: "Hello" } } }),
