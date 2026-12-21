@@ -56,7 +56,7 @@ jobs:
           const release = JSON.parse(fs.readFileSync('release.json', 'utf8'));
           const releases = release.releases?.filter(r => r.type !== 'none') || [];
 
-          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const pkg = JSON.parse(fs.readFileSync('packages/linear-cli/package.json', 'utf8'));
           const packageName = pkg.name || 'unknown-package';
           const fallbackVersion = pkg.version || '0.0.0';
 
@@ -83,13 +83,13 @@ jobs:
         uses: changesets/action@v1
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          version-script: pnpm run version
-          pr-title: ${{ steps.release-info.outputs.title }}
-          commit-message: ${{ steps.release-info.outputs.commit }}
+          version: pnpm run version
+          title: ${{ steps.release-info.outputs.title }}
+          commit: ${{ steps.release-info.outputs.commit }}
 
       - name: Check for unpublished packages
         id: check-publish
-        if: steps.changesets.outputs['has-changesets'] == 'false'
+        if: steps.changesets.outputs['has-changesets'] != 'true'
         run: |
           PACKAGE_NAME=$(node -p "require('./packages/linear-cli/package.json').name")
           LOCAL_VERSION=$(node -p "require('./packages/linear-cli/package.json').version")
@@ -102,24 +102,24 @@ jobs:
           fi
 
       - name: Build
-        if: steps.check-publish.outputs.needs_release == 'true'
+        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
         run: pnpm build
 
       - name: Copy binaries into platform packages
-        if: steps.check-publish.outputs.needs_release == 'true'
+        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
         run: |
           cp packages/linear-cli/dist/linear-linux-x64 packages/linear-cli-linux-x64/bin/linear
           cp packages/linear-cli/dist/linear-linux-arm64 packages/linear-cli-linux-arm64/bin/linear
           cp packages/linear-cli/dist/linear-darwin-arm64 packages/linear-cli-darwin-arm64/bin/linear
 
       - name: Stage packages
-        if: steps.check-publish.outputs.needs_release == 'true'
+        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
         run: npm stage publish --workspaces
         env:
           NPM_CONFIG_PROVENANCE: true
 
       - name: Update flake hashes, tag and release
-        if: steps.check-publish.outputs.needs_release == 'true'
+        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.check-publish.outputs.version }}
@@ -171,7 +171,7 @@ jobs:
           fi
 
       - name: Update Homebrew tap
-        if: steps.check-publish.outputs.needs_release == 'true'
+        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
           VERSION: ${{ steps.check-publish.outputs.version }}
