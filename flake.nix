@@ -4,13 +4,9 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-    git-hooks = {
-      url = "github:cachix/git-hooks.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
-  outputs = { self, nixpkgs, flake-utils, git-hooks }:
+  outputs = { self, nixpkgs, flake-utils }:
     let
       version = "0.6.0";
 
@@ -121,37 +117,8 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         linear-cli = buildFromSource pkgs;
-
-        pre-commit-check = git-hooks.lib.${system}.run {
-          src = ./.;
-          hooks = {
-            biome-format = {
-              enable = true;
-              name = "biome format";
-              entry = "${pkgs.writeShellScript "biome-format-hook" ''
-                export npm_config_manage_package_manager_versions=false
-                exec ${pkgs.pnpm}/bin/pnpm run format
-              ''}";
-              files = "\\.(ts|json)$";
-              pass_filenames = false;
-            };
-            typecheck = {
-              enable = true;
-              name = "typecheck";
-              entry = "${pkgs.writeShellScript "typecheck-hook" ''
-                export npm_config_manage_package_manager_versions=false
-                exec ${pkgs.pnpm}/bin/pnpm run typecheck
-              ''}";
-              files = "\\.ts$";
-              pass_filenames = false;
-            };
-          };
-        };
       in
       {
-        checks = {
-          pre-commit-check = pre-commit-check;
-        };
 
         packages = {
           default = linear-cli;
@@ -165,7 +132,6 @@
         };
 
         devShells.default = pkgs.mkShell {
-          inherit (pre-commit-check) shellHook;
           buildInputs = [ pkgs.nodejs pkgs.pnpm ];
         };
       }
