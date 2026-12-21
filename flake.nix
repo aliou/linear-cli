@@ -113,14 +113,14 @@
             biome-format = {
               enable = true;
               name = "biome format";
-              entry = "${pkgs.bun}/bin/bun run format";
+              entry = "pnpm run format";
               files = "\\.(ts|json)$";
               pass_filenames = false;
             };
             typecheck = {
               enable = true;
               name = "typecheck";
-              entry = "${pkgs.bun}/bin/bun run typecheck";
+              entry = "pnpm run typecheck";
               files = "\\.ts$";
               pass_filenames = false;
             };
@@ -145,7 +145,7 @@
 
         devShells.default = pkgs.mkShell {
           inherit (pre-commit-check) shellHook;
-          buildInputs = [ pkgs.bun ];
+          buildInputs = [ pkgs.nodejs pkgs.pnpm ];
         };
       }
     );

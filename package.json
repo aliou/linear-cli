@@ -2,7 +2,6 @@
   "name": "linear-cli",
   "version": "0.5.0",
   "description": "CLI for Linear via GraphQL API",
-  "module": "src/index.ts",
   "type": "module",
   "bin": {
     "linear": "src/index.ts"
@@ -13,25 +12,30 @@
     "SKILL.md"
   ],
   "scripts": {
-    "start": "bun run src/index.ts",
+    "start": "node dist/index.js",
     "lint": "biome check",
     "format": "biome check --write",
     "typecheck": "tsc --noEmit",
-    "test": "bun test",
-    "build": "bun run scripts/build.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "tsdown",
     "changeset": "changeset",
-    "version": "bun run scripts/version.ts"
+    "version": "pnpm tsx scripts/version.ts"
   },
   "devDependencies": {
     "@aliou/biome-plugins": "^0.4.1",
     "@biomejs/biome": "^2.0.0",
     "@changesets/cli": "^2.29.8",
-    "@types/bun": "latest",
-    "@types/node": "^22.0.0"
+    "@types/node": "^26.6.12",
+    "tsdown": "^0.23.11",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "typescript": "^5"
   },
+  "packageManager": "pnpm@10.34.10",
   "dependencies": {
     "@bomb.sh/tab": "^0.0.14",
     "@clack/prompts": "^1.1.0",
