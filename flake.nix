@@ -122,14 +122,20 @@
             biome-format = {
               enable = true;
               name = "biome format";
-              entry = "${pkgs.pnpm}/bin/pnpm run format";
+              entry = "${pkgs.writeShellScript "biome-format-hook" ''
+                export npm_config_manage_package_manager_versions=false
+                exec ${pkgs.pnpm}/bin/pnpm run format
+              ''}";
               files = "\\.(ts|json)$";
               pass_filenames = false;
             };
             typecheck = {
               enable = true;
               name = "typecheck";
-              entry = "${pkgs.pnpm}/bin/pnpm run typecheck";
+              entry = "${pkgs.writeShellScript "typecheck-hook" ''
+                export npm_config_manage_package_manager_versions=false
+                exec ${pkgs.pnpm}/bin/pnpm run typecheck
+              ''}";
               files = "\\.ts$";
               pass_filenames = false;
             };
