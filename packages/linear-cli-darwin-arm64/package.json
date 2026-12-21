@@ -1,0 +1,13 @@
+{
+  "name": "linear-cli-darwin-arm64",
+  "version": "0.5.0",
+  "description": "linear-cli binary for darwin-arm64",
+  "os": ["darwin"],
+  "cpu": ["arm64"],
+  "bin": {
+    "linear-cli-darwin-arm64": "bin/linear"
+  },
+  "files": [
+    "bin"
+  ]
+}

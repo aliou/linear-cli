@@ -1,0 +1,13 @@
+{
+  "name": "linear-cli-linux-x64",
+  "version": "0.5.0",
+  "description": "linear-cli binary for linux-x64",
+  "os": ["linux"],
+  "cpu": ["x64"],
+  "bin": {
+    "linear-cli-linux-x64": "bin/linear"
+  },
+  "files": [
+    "bin"
+  ]
+}

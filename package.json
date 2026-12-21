@@ -44,6 +44,11 @@
     "typescript": "^5"
   },
   "packageManager": "pnpm@10.34.10",
+  "optionalDependencies": {
+    "linear-cli-darwin-arm64": "workspace:*",
+    "linear-cli-linux-arm64": "workspace:*",
+    "linear-cli-linux-x64": "workspace:*"
+  },
   "dependencies": {
     "@bomb.sh/tab": "^0.0.14",
     "@clack/prompts": "^1.1.0",

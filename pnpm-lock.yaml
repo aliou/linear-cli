@@ -36,12 +36,15 @@ importers:
       '@changesets/cli':
         specifier: ^2.29.8
         version: 2.31.1(@types/node@26.6.12)
+      '@tsdown/exe':
+        specifier: ^0.23.11
+        version: 0.23.11(tsdown@0.23.11)
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
       tsdown:
         specifier: ^0.23.11
-        version: 0.23.11(tsx@4.23.16)(typescript@7.1.2)
+        version: 0.23.11(@tsdown/exe@0.23.11)(tsx@4.23.16)(typescript@7.1.2)
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -51,6 +54,12 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
+  packages/linear-cli-darwin-arm64: {}
+
+  packages/linear-cli-linux-arm64: {}
+
+  packages/linear-cli-linux-x64: {}
 
 packages:
 
@@ -516,6 +525,12 @@ packages:
 
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
+
+  '@tsdown/exe@0.23.11':
+    resolution: {integrity: sha512-Co3qp28T/g62o7iNGps/zq2pRuOwnCQicnol+A9/T3Gq6HjQh2rl9qnki+o10AeTfBgw5plC33bjV74cQHNsuw==}
+    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    peerDependencies:
+      tsdown: 0.23.11
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -1844,6 +1859,13 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
+  '@tsdown/exe@0.23.11(tsdown@0.23.11)':
+    dependencies:
+      obug: 3.0.0
+      tinyexec: 1.6.0
+      tsdown: 0.23.11(@tsdown/exe@0.23.11)(tsx@4.23.16)(typescript@7.1.2)
+      verkit: 0.5.0
+
   '@types/chai@5.2.3':
     dependencies:
       '@types/deep-eql': 4.0.2
@@ -2450,7 +2472,7 @@ snapshots:
     dependencies:
       is-number: 7.0.0
 
-  tsdown@0.23.11(tsx@4.23.16)(typescript@7.1.2):
+  tsdown@0.23.11(@tsdown/exe@0.23.11)(tsx@4.23.16)(typescript@7.1.2):
     dependencies:
       cac: 7.1.1
       defu: 6.1.7
@@ -2467,6 +2489,7 @@ snapshots:
       unconfig-core: 7.5.0
       verkit: 0.5.0
     optionalDependencies:
+      '@tsdown/exe': 0.23.11(tsdown@0.23.11)
       tsx: 4.23.16
       typescript: 7.1.2
     transitivePeerDependencies:
