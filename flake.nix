@@ -39,23 +39,32 @@
 
         src = ./.;
 
-        nativeBuildInputs = [ pkgs.bun pkgs.makeWrapper ];
+        nativeBuildInputs = [ pkgs.nodejs pkgs.pnpmConfigHook pkgs.makeWrapper ];
+
+        pnpmDeps = pkgs.fetchPnpmDeps {
+          inherit (pkgs) stdenv;
+          pname = "linear-cli";
+          version = version;
+          src = ./.;
+          fetcherVersion = 3;
+          hash = "sha256-TlVNysf3BZtTEmPgj2nDYkXyR8ftq5N29BQsSiqpCxA=";
+        };
 
         buildPhase = ''
-          export HOME=$(mktemp -d)
-          bun install --frozen-lockfile
+          pnpm exec tsdown --no-exe
         '';
 
         installPhase = ''
           mkdir -p $out/lib/linear-cli
-          cp -r node_modules $out/lib/linear-cli/
-          cp -r src $out/lib/linear-cli/
-          cp package.json $out/lib/linear-cli/
+          cp -r dist $out/lib/linear-cli/
+          cp -r schemas $out/lib/linear-cli/
+          cp SKILL.md $out/lib/linear-cli/
+
 
           mkdir -p $out/bin
           cat > $out/bin/linear << 'EOF'
           #!/usr/bin/env bash
-          exec ${pkgs.bun}/bin/bun run "$out/lib/linear-cli/src/index.ts" "$@"
+          exec ${pkgs.nodejs}/bin/node $out/lib/linear-cli/dist/index.js "$@"
           EOF
           chmod +x $out/bin/linear
 
@@ -113,14 +122,14 @@
             biome-format = {
               enable = true;
               name = "biome format";
-              entry = "pnpm run format";
+              entry = "${pkgs.pnpm}/bin/pnpm run format";
               files = "\\.(ts|json)$";
               pass_filenames = false;
             };
             typecheck = {
               enable = true;
               name = "typecheck";
-              entry = "pnpm run typecheck";
+              entry = "${pkgs.pnpm}/bin/pnpm run typecheck";
               files = "\\.ts$";
               pass_filenames = false;
             };

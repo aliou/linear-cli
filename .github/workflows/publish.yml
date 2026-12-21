@@ -1,0 +1,186 @@
+name: Publish
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Publish
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: write
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          registry-url: "https://registry.npmjs.org"
+          cache: "pnpm"
+
+      - name: Upgrade npm for stage publish support
+        run: npm install -g npm@latest
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v30
+
+      - name: Get release info
+        id: release-info
+        run: |
+          pnpm changeset status --output=release.json 2>/dev/null || echo '{"releases":[]}' > release.json
+          node <<NODE
+          const fs = require('fs');
+          const release = JSON.parse(fs.readFileSync('release.json', 'utf8'));
+          const releases = release.releases?.filter(r => r.type !== 'none') || [];
+
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const packageName = pkg.name || 'unknown-package';
+          const fallbackVersion = pkg.version || '0.0.0';
+
+          let title = 'Updating ' + packageName + ' to version ' + fallbackVersion;
+          let commit = packageName + '@' + fallbackVersion;
+          if (releases.length === 1) {
+            const { name, newVersion } = releases[0];
+            title = 'Updating ' + name + ' to version ' + newVersion;
+            commit = name + '@' + newVersion;
+          } else if (releases.length > 1) {
+            const summary = releases.map(r => r.name + '@' + r.newVersion).join(', ');
+            title = 'Updating ' + summary;
+            commit = summary;
+          }
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'title=' + title + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'commit=' + commit + '\n');
+          NODE
+          rm -f release.json
+        continue-on-error: true
+
+      - name: Create Release PR or Stage
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm run version
+          pr-title: ${{ steps.release-info.outputs.title }}
+          commit-message: ${{ steps.release-info.outputs.commit }}
+
+      - name: Check for unpublished packages
+        id: check-publish
+        if: steps.changesets.outputs['has-changesets'] == 'false'
+        run: |
+          PACKAGE_NAME=$(node -p "require('./package.json').name")
+          LOCAL_VERSION=$(node -p "require('./package.json').version")
+          REGISTRY_VERSION=$(npm view "$PACKAGE_NAME" version 2>/dev/null || echo "0.0.0")
+          if [ "$LOCAL_VERSION" != "$REGISTRY_VERSION" ]; then
+            echo "needs_release=true" >> "$GITHUB_OUTPUT"
+            echo "version=$LOCAL_VERSION" >> "$GITHUB_OUTPUT"
+          else
+            echo "needs_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        if: steps.check-publish.outputs.needs_release == 'true'
+        run: pnpm build
+
+      - name: Copy binaries into platform packages
+        if: steps.check-publish.outputs.needs_release == 'true'
+        run: |
+          cp dist/linear-linux-x64 packages/linear-cli-linux-x64/bin/linear
+          cp dist/linear-linux-arm64 packages/linear-cli-linux-arm64/bin/linear
+          cp dist/linear-darwin-arm64 packages/linear-cli-darwin-arm64/bin/linear
+
+      - name: Stage packages
+        if: steps.check-publish.outputs.needs_release == 'true'
+        run: npm stage publish --workspaces --include-workspace-root
+        env:
+          NPM_CONFIG_PROVENANCE: true
+
+      - name: Update flake hashes, tag and release
+        if: steps.check-publish.outputs.needs_release == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.check-publish.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Compute hashes
+          DARWIN_ARM_HASH=$(nix hash file --sri dist/linear-darwin-arm64)
+          LINUX_ARM_HASH=$(nix hash file --sri dist/linear-linux-arm64)
+          LINUX_X64_HASH=$(nix hash file --sri dist/linear-linux-x64)
+          echo "Darwin ARM64 hash: $DARWIN_ARM_HASH"
+          echo "Linux ARM64 hash: $LINUX_ARM_HASH"
+          echo "Linux x64 hash: $LINUX_X64_HASH"
+
+          # Update flake.nix with correct hashes
+          sed -i "s|hash = \"sha256-.*\"; # darwin|hash = \"${DARWIN_ARM_HASH}\"; # darwin|" flake.nix
+          sed -i "s|hash = \"sha256-.*\"; # linux-arm64|hash = \"${LINUX_ARM_HASH}\"; # linux-arm64|" flake.nix
+          sed -i "s|hash = \"sha256-.*\"; # linux-x64|hash = \"${LINUX_X64_HASH}\"; # linux-x64|" flake.nix
+
+          # Commit hash update only if flake.nix changed
+          if git diff --quiet -- flake.nix; then
+            echo "No flake.nix hash changes to commit"
+          else
+            git add flake.nix
+            git commit -m "chore: update binary hashes for ${TAG}"
+            git push origin main
+          fi
+
+          # Create tag on the new commit and release
+          git tag -a "${TAG}" -m "Release ${TAG}"
+          git push origin "${TAG}"
+
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            awk -v v="$VERSION" '
+              $0 == "## " v { found=1; next }
+              found && /^## / { exit }
+              found { print }
+            ' CHANGELOG.md > /tmp/release-notes.md
+            gh release create "$TAG" \
+              --title "$TAG" \
+              --notes-file /tmp/release-notes.md \
+              dist/linear-darwin-arm64 \
+              dist/linear-linux-arm64 \
+              dist/linear-linux-x64 \
+              SKILL.md
+          fi
+
+      - name: Update Homebrew tap
+        if: steps.check-publish.outputs.needs_release == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+          VERSION: ${{ steps.check-publish.outputs.version }}
+        run: |
+          DARWIN_SHA256=$(sha256sum dist/linear-darwin-arm64 | awk '{print $1}')
+          gh api repos/aliou/homebrew-toolbox/dispatches \
+            -f event_type=update-formula \
+            -f 'client_payload[formula]=linear-cli' \
+            -f "client_payload[version]=${VERSION}" \
+            -f 'client_payload[binary]=linear' \
+            -f 'client_payload[repo]=aliou/linear-cli' \
+            -f "client_payload[sha256]=${DARWIN_SHA256}"
