@@ -108,6 +108,7 @@ jobs:
       - name: Copy binaries into platform packages
         if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
         run: |
+          mkdir -p packages/linear-cli-linux-x64/bin packages/linear-cli-linux-arm64/bin packages/linear-cli-darwin-arm64/bin
           cp packages/linear-cli/dist/linear-linux-x64 packages/linear-cli-linux-x64/bin/linear
           cp packages/linear-cli/dist/linear-linux-arm64 packages/linear-cli-linux-arm64/bin/linear
           cp packages/linear-cli/dist/linear-darwin-arm64 packages/linear-cli-darwin-arm64/bin/linear
