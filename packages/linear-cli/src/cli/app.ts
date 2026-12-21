@@ -1,15 +1,21 @@
 import tab from "@bomb.sh/tab/commander";
-import { Command } from "commander";
+import { Command, CommanderError } from "commander";
 import { resetWorkspaceContext, setWorkspaceContext } from "../commands/shared";
 import { APP_NAME, VERSION } from "../constants";
-import { strict } from "./helpers";
+import { deprecateCompleteCommand } from "./commands/completion";
+import { hasExplicitExamples, strict } from "./helpers";
 import { registerAllCommands } from "./registry";
+import { applyUsageErrorContract, exitCodeForCommanderError } from "./usage";
 
 function addAutoExamples(command: Command, lineage: string[] = []): void {
   const path = [...lineage, command.name()].filter(Boolean);
   const children = command.commands.filter((child) => child.name() !== "help");
 
-  if (children.length === 0 && path.length > 1) {
+  if (
+    children.length === 0 &&
+    path.length > 1 &&
+    !hasExplicitExamples(command)
+  ) {
     const args = command.registeredArguments
       .map((arg) => (arg.required ? `<${arg.name()}>` : `[${arg.name()}]`))
       .join(" ");
@@ -42,12 +48,26 @@ export function createProgram(): Command {
 
   registerAllCommands(program);
   tab(program);
+  deprecateCompleteCommand(program);
   addAutoExamples(program);
+  applyUsageErrorContract(program);
+  program.addHelpText(
+    "before",
+    `Examples:\n  ${APP_NAME} issue list --json\n  ${APP_NAME} auth login\n\nFor AI agents: run ${APP_NAME} skill path, then read the printed SKILL.md.\n`,
+  );
 
   return program;
 }
 
 export async function run(): Promise<void> {
   const program = createProgram();
-  await program.parseAsync(process.argv);
+  try {
+    await program.parseAsync(process.argv);
+  } catch (error) {
+    if (error instanceof CommanderError) {
+      process.exit(exitCodeForCommanderError(error));
+      return;
+    }
+    throw error;
+  }
 }

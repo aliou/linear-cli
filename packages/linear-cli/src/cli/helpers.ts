@@ -106,10 +106,17 @@ export interface ResolveTextInputOptions {
   stdin?: { consumed: boolean };
 }
 
+const commandsWithExplicitExamples = new WeakSet<Command>();
+
+export function hasExplicitExamples(command: Command): boolean {
+  return commandsWithExplicitExamples.has(command);
+}
+
 export function addCommandExamples(
   command: Command,
   examples: string[],
 ): Command {
+  commandsWithExplicitExamples.add(command);
   const lines = examples.map((example) => `  ${example}`).join("\n");
   return command.addHelpText("after", `\nExamples:\n${lines}`);
 }

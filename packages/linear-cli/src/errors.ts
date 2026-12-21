@@ -1,4 +1,5 @@
 import pc from "picocolors";
+import { APP_NAME } from "./constants";
 
 export class CliError extends Error {
   readonly suggestion?: string;
@@ -28,7 +29,7 @@ export function toCliError(error: unknown): CliError {
 export function printCliError(error: unknown): void {
   const cliError = toCliError(error);
 
-  console.error(pc.red(`Error: ${cliError.message}`));
+  console.error(pc.red(`${APP_NAME}: ${cliError.message}`));
 
   if (cliError.suggestion) {
     console.error(pc.yellow(`Hint: ${cliError.suggestion}`));

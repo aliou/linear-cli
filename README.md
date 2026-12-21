@@ -210,24 +210,29 @@ echo 'query { viewer { id name } }' | linear graphql
 -v, --version             Show version
 -w, --workspace <name>    Use a specific workspace profile
 --json                    Output as JSON (available on all commands)
-complete <shell>          Generate shell completion (bash, zsh, fish, powershell)
+completion <shell>        Generate shell completion (bash, zsh, fish, powershell)
+skill path                Print the path to the SKILL.md file for AI agents
 ```
 
 ## Shell completion
 
 ```sh
 # Bash
-source <(linear complete bash)
+source <(linear completion bash)
 
 # Zsh
-source <(linear complete zsh)
+source <(linear completion zsh)
 
 # Fish
-linear complete fish | source
+linear completion fish | source
 
 # PowerShell
-linear complete powershell | Out-String | Invoke-Expression
+linear completion powershell | Out-String | Invoke-Expression
 ```
+
+## AI agents
+
+Run `linear skill path`, then read the printed `SKILL.md` file to learn how to work on this codebase.
 
 ## Configuration
 

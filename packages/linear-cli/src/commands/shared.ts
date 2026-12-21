@@ -2,6 +2,7 @@ import Table from "cli-table3";
 import type { ResolvedAuth } from "../api.ts";
 import { graphql } from "../api.ts";
 import { loadMergedConfig, resolveAuth } from "../config.ts";
+import { CliError } from "../errors.ts";
 
 export type { ResolvedAuth };
 
@@ -22,8 +23,7 @@ export function resetWorkspaceContext(): void {
 export async function requireAuth(): Promise<ResolvedAuth> {
   const auth = await resolveAuth({ workspace: getWorkspaceContext() });
   if (!auth) {
-    console.error("Error: Not authenticated. Run 'linear auth login' first.");
-    process.exit(1);
+    throw new CliError("Not authenticated. Run 'linear auth login' first.");
   }
   return auth;
 }
