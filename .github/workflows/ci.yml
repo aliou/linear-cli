@@ -37,6 +37,9 @@ jobs:
       - name: Type Check
         run: pnpm run typecheck
 
+      - name: Type Check scripts
+        run: pnpm run typecheck:scripts
+
       - name: Test
         run: pnpm test
 
@@ -44,4 +47,4 @@ jobs:
         run: pnpm build
 
       - name: Smoke test binary
-        run: ./dist/linear-linux-x64 --version
+        run: ./packages/linear-cli/dist/linear-linux-x64 --version
