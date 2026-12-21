@@ -1,0 +1,9 @@
+pre-commit:
+  commands:
+    biome:
+      glob: "*.{ts,json}"
+      run: pnpm biome check --no-errors-on-unmatched --write {staged_files}
+      stage_fixed: true
+    typecheck:
+      glob: "*.ts"
+      run: pnpm typecheck
