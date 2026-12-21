@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   getApiToken,
   getConfigPath,
@@ -108,7 +108,7 @@ describe("saveConfig + schema", () => {
       outputFormat: "table",
     });
 
-    const content = await Bun.file(getConfigPath()).text();
+    const content = await readFile(getConfigPath(), "utf8");
     const parsed = JSON.parse(content) as Record<string, unknown>;
 
     expect(parsed.$schema).toBe(getConfigSchemaUrl());
@@ -131,7 +131,7 @@ describe("saveConfig + schema", () => {
       outputFormat: "table",
     });
 
-    const content = await Bun.file(getConfigPath()).text();
+    const content = await readFile(getConfigPath(), "utf8");
     const parsed = JSON.parse(content) as Record<string, unknown>;
     const workspaces = parsed.workspaces as Record<
       string,
@@ -170,7 +170,7 @@ describe("saveConfig + schema", () => {
     await mkdir(configDir, { recursive: true });
 
     // Write a file with legacy top-level auth fields
-    await Bun.write(
+    await writeFile(
       configPath,
       JSON.stringify(
         {
@@ -266,7 +266,7 @@ describe("resolveAuth + workspace resolution", () => {
     });
 
     await mkdir(join(projectDir, ".linear"), { recursive: true });
-    await Bun.write(
+    await writeFile(
       join(projectDir, ".linear.json"),
       JSON.stringify({ workspace: "personal" }),
     );
@@ -403,7 +403,7 @@ describe("workspace helpers + local config parsing", () => {
         },
       });
 
-      await Bun.write(
+      await writeFile(
         join(projectDir, ".linear.json"),
         JSON.stringify({ outputFormat: "table", defaultTeamKey: "OPS" }),
       );
