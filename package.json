@@ -4,13 +4,20 @@
   "description": "CLI for Linear via GraphQL API",
   "type": "module",
   "bin": {
-    "linear": "src/index.ts"
+    "linear": "dist/index.js"
   },
   "files": [
-    "src/",
+    "dist",
     "schemas/",
     "SKILL.md"
   ],
+  "engines": {
+    "node": ">=26"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "start": "node dist/index.js",
     "lint": "biome check",
@@ -26,6 +33,7 @@
     "@aliou/biome-plugins": "^0.4.1",
     "@biomejs/biome": "^2.0.0",
     "@changesets/cli": "^2.29.8",
+    "@tsdown/exe": "^0.23.11",
     "@types/node": "^26.6.12",
     "tsdown": "^0.23.11",
     "tsx": "^4.23.16",
