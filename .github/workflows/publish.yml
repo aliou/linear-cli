@@ -18,9 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: write
       pull-requests: write
-      id-token: write
 
     steps:
       - name: Checkout
@@ -35,11 +33,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "26"
-          registry-url: "https://registry.npmjs.org"
           cache: "pnpm"
-
-      - name: Upgrade npm for stage publish support
-        run: npm install -g npm@latest
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -78,7 +72,7 @@ jobs:
           rm -f release.json
         continue-on-error: true
 
-      - name: Create Release PR or Stage
+      - name: Create Release PR or Release
         id: changesets
         uses: changesets/action@v1
         with:
@@ -87,43 +81,28 @@ jobs:
           title: ${{ steps.release-info.outputs.title }}
           commit: ${{ steps.release-info.outputs.commit }}
 
-      - name: Check for unpublished packages
-        id: check-publish
+      - name: Read version
+        id: version
         if: steps.changesets.outputs['has-changesets'] != 'true'
         run: |
-          PACKAGE_NAME=$(node -p "require('./packages/linear-cli/package.json').name")
-          LOCAL_VERSION=$(node -p "require('./packages/linear-cli/package.json').version")
-          REGISTRY_VERSION=$(npm view "$PACKAGE_NAME" version 2>/dev/null || echo "0.0.0")
-          if [ "$LOCAL_VERSION" != "$REGISTRY_VERSION" ]; then
-            echo "needs_release=true" >> "$GITHUB_OUTPUT"
-            echo "version=$LOCAL_VERSION" >> "$GITHUB_OUTPUT"
+          VERSION=$(node -p "require('./packages/linear-cli/package.json').version")
+          if git ls-remote --tags origin | grep -q "refs/tags/v${VERSION}$"; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "v${VERSION} already released, skipping"
           else
-            echo "needs_release=false" >> "$GITHUB_OUTPUT"
+            echo "released=false" >> "$GITHUB_OUTPUT"
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build
-        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
+        if: steps.version.outputs.released == 'false'
         run: pnpm build
 
-      - name: Copy binaries into platform packages
-        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
-        run: |
-          mkdir -p packages/linear-cli-linux-x64/bin packages/linear-cli-linux-arm64/bin packages/linear-cli-darwin-arm64/bin
-          cp packages/linear-cli/dist/linear-linux-x64 packages/linear-cli-linux-x64/bin/linear
-          cp packages/linear-cli/dist/linear-linux-arm64 packages/linear-cli-linux-arm64/bin/linear
-          cp packages/linear-cli/dist/linear-darwin-arm64 packages/linear-cli-darwin-arm64/bin/linear
-
-      - name: Stage packages
-        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
-        run: npm stage publish --workspaces
-        env:
-          NPM_CONFIG_PROVENANCE: true
-
       - name: Update flake hashes, tag and release
-        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
+        if: steps.version.outputs.released == 'false'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.check-publish.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           TAG="v${VERSION}"
 
@@ -172,10 +151,10 @@ jobs:
           fi
 
       - name: Update Homebrew tap
-        if: steps.changesets.outputs['has-changesets'] != 'true' && steps.check-publish.outputs.needs_release == 'true'
+        if: steps.version.outputs.released == 'false'
         env:
           GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
-          VERSION: ${{ steps.check-publish.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           DARWIN_SHA256=$(sha256sum packages/linear-cli/dist/linear-darwin-arm64 | awk '{print $1}')
           gh api repos/aliou/homebrew-toolbox/dispatches \
